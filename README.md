@@ -19,10 +19,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out GitHub repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Sync to Gitee
-        uses: worm-holes/sync-to-gitee-action@v1
+        uses: worm-holes/sync-to-gitee-action@main
         with:
           gitee_repository: https://gitee.com/your-name/your-repository.git
           gitee_username: ${{ secrets.GITEE_USERNAME }}
