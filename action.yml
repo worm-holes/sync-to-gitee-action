@@ -3,24 +3,24 @@ description: Mirror the checked-out GitHub repository contents to a Gitee reposi
 author: worm-holes
 
 inputs:
-  gitee_repository:
-    description: HTTPS URL of the destination Gitee repository
+  repo_id:
+    description: Gitee repository identifier in the form owner/repo
     required: true
-  gitee_username:
+  username:
     description: Username for Gitee HTTPS authentication
     required: true
-  gitee_token:
+  token:
     description: Gitee personal access token
     required: true
   branch:
     description: Destination branch (defaults to the triggering branch)
     required: false
-    default: ''
-  source_directory:
+    default: ""
+  src_dir:
     description: Directory containing the checked-out source repository
     required: false
-    default: ''
-  commit_message:
+    default: ""
+  commit_msg:
     description: Commit message used when destination files change
     required: false
     default: Sync from GitHub
@@ -31,10 +31,10 @@ runs:
     - name: Sync repository contents to Gitee
       shell: bash
       env:
-        GITEE_REPOSITORY: ${{ inputs.gitee_repository }}
-        GITEE_USERNAME: ${{ inputs.gitee_username }}
-        GITEE_TOKEN: ${{ inputs.gitee_token }}
+        REPO_ID: ${{ inputs.repo_id }}
+        USERNAME: ${{ inputs.username }}
+        TOKEN: ${{ inputs.token }}
         GITEE_BRANCH: ${{ inputs.branch }}
-        SOURCE_DIRECTORY: ${{ inputs.source_directory }}
-        SYNC_COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        SRC_DIR: ${{ inputs.src_dir }}
+        COMMIT_MSG: ${{ inputs.commit_msg }}
       run: python3 "$GITHUB_ACTION_PATH/sync.py"

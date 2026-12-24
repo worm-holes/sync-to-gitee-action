@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 import os
+import re
 import sys
 import shutil
 import tempfile
 import subprocess
 from pathlib import Path
-from urllib.parse import urlparse
 
 
 def run_git(args, cwd=None, env=None, check=True):
@@ -42,52 +42,40 @@ def copy_source(source: Path, destination: Path):
 
 
 def main():
-    repository = os.environ.get("GITEE_REPOSITORY", "").strip()
-    username = os.environ.get("GITEE_USERNAME", "")
-    token = os.environ.get("GITEE_TOKEN", "")
-    source_value = os.environ.get("SOURCE_DIRECTORY") or os.environ.get(
-        "GITHUB_WORKSPACE", ""
-    )
+    repo_id = os.environ.get("REPO_ID", "").strip()
+    username = os.environ.get("USERNAME", "")
+    token = os.environ.get("TOKEN", "")
+    source_value = os.environ.get("SRC_DIR") or os.environ.get("GITHUB_WORKSPACE", "")
     source = Path(source_value).resolve()
     branch = (
         os.environ.get("GITEE_BRANCH") or os.environ.get("GITHUB_REF_NAME") or "main"
     )
-    commit_message = os.environ.get("SYNC_COMMIT_MESSAGE") or "Sync from GitHub"
+    commit_msg = os.environ.get("COMMIT_MSG") or "Sync from GitHub"
 
-    parsed_repository = urlparse(repository)
-    if (
-        parsed_repository.scheme != "https"
-        or not parsed_repository.hostname
-        or not (
-            parsed_repository.hostname == "gitee.com"
-            or parsed_repository.hostname.endswith(".gitee.com")
-        )
-        or parsed_repository.username
-        or parsed_repository.password
-    ):
-        raise ValueError(
-            "gitee_repository must be an HTTPS Gitee repository URL without embedded credentials"
-        )
+    repo_id = repo_id.removesuffix(".git")
+    if not re.fullmatch(r"[^\s@:/\\?#]+/[^\s@:/\\?#]+", repo_id):
+        raise ValueError("repo_id must be in the form owner/repo")
+    repository = f"https://gitee.com/{repo_id}.git"
     if not username or not token:
-        raise ValueError("gitee_username and gitee_token are required")
+        raise ValueError("username and token are required")
     if not source.is_dir():
         raise ValueError(f"Source directory does not exist: {source}")
-    if "\n" in commit_message or "\r" in commit_message:
-        raise ValueError("commit_message must be a single line")
+    if "\n" in commit_msg or "\r" in commit_msg:
+        raise ValueError("commit_msg must be a single line")
 
     git_env = os.environ.copy()
     git_env["GIT_TERMINAL_PROMPT"] = "0"
     git_env["GIT_ASKPASS_REQUIRE"] = "force"
-    git_env["GITEE_USERNAME"] = username
-    git_env["GITEE_TOKEN"] = token
+    git_env["SYNC_USERNAME"] = username
+    git_env["SYNC_TOKEN"] = token
 
     with tempfile.TemporaryDirectory(prefix="sync-to-gitee-") as temporary_directory:
         temporary_path = Path(temporary_directory)
         askpass = temporary_path / "askpass.sh"
         askpass.write_text(
             '#!/bin/sh\ncase "$1" in\n'
-            '*sername*) printf "%s\\n" "$GITEE_USERNAME" ;;\n'
-            '*) printf "%s\\n" "$GITEE_TOKEN" ;;\nesac\n',
+            '*sername*) printf "%s\\n" "$SYNC_USERNAME" ;;\n'
+            '*) printf "%s\\n" "$SYNC_TOKEN" ;;\nesac\n',
             encoding="utf-8",
         )
         askpass.chmod(0o700)
@@ -148,7 +136,7 @@ def main():
                 f"Could not inspect staged changes (git exit code {changes})"
             )
 
-        run_git(["commit", "-m", commit_message], cwd=clone, env=git_env)
+        run_git(["commit", "-m", commit_msg], cwd=clone, env=git_env)
         run_git(["push", "origin", branch], cwd=clone, env=git_env)
         print(f"Synced repository contents to Gitee branch {branch}.")
 
