@@ -115,9 +115,13 @@ def main():
                 run_git(["checkout", "--orphan", branch], cwd=clone, env=git_env)
 
         copy_source(source, clone)
-        run_git(["config", "user.name", "GitHub Actions"], cwd=clone, env=git_env)
+        run_git(["config", "user.name", "github-actions[bot]"], cwd=clone, env=git_env)
         run_git(
-            ["config", "user.email", "github-actions[bot]@users.noreply.github.com"],
+            [
+                "config",
+                "user.email",
+                "41898282+github-actions[bot]@users.noreply.github.com",
+            ],
             cwd=clone,
             env=git_env,
         )
